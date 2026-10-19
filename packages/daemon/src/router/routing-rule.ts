@@ -45,6 +45,8 @@ export function integrationRouting(int: Integration): {
   bindRules: BindRuleConfig[]
   mutedChannels: string[]
   blockedBotSenders: ChannelBlockedBotSenders[]
+  /** The muted conversations that still owe the §14.3 notice (§14.9). */
+  affinityDenied: string[]
   gated: boolean
   /** The enabled By decision gate for a channel with its resolved definition, or undefined. */
   decisionBindingFor(channel: string): ResolvedDecisionGate | undefined
@@ -55,13 +57,14 @@ export function integrationRouting(int: Integration): {
   /** The bot router this daemon hosts for this integration, if any. */
   sharedBotRouting(): ResolvedDecisionBundle['sharedBotRouting']
 } {
-  const { bindRules, mutedChannels, blockedBotSenders, gated, decisions } = integrationCore(int)
+  const { bindRules, mutedChannels, blockedBotSenders, affinityDenied, gated, decisions } = integrationCore(int)
   const bundle = resolveDecisionBundle(decisions)
   return {
     staticBotUserId: configuredBotSelfId(int),
     bindRules,
     mutedChannels,
     blockedBotSenders,
+    affinityDenied,
     gated,
     decisionBindingFor: (channel) => bundle.gates.get(channel),
     routingFor: (channel) => bundle.routed.get(channel),
@@ -151,6 +154,7 @@ export function resolveAgentIntegration(
   platform: string
   mutedChannels: string[]
   blockedBotSenders: ChannelBlockedBotSenders[]
+  affinityDenied: string[]
 } | null {
   // Prefer an integration on the requested platform — an agent may bridge several (e.g.
   // Slack + Telegram). Delivering a reply/wake into a session on platform X must use X's
@@ -165,13 +169,14 @@ export function resolveAgentIntegration(
   const int =
     (platform ? agent?.integrations.find((i) => i.platform === platform) : undefined) ?? agent?.integrations[0]
   if (!int) return null
-  const { staticBotUserId, mutedChannels, blockedBotSenders } = integrationRouting(int)
+  const { staticBotUserId, mutedChannels, blockedBotSenders, affinityDenied } = integrationRouting(int)
   return {
     integrationId: int.id,
     botUserId: botUserIds[int.id] ?? staticBotUserId ?? '',
     platform: int.platform,
     mutedChannels,
-    blockedBotSenders
+    blockedBotSenders,
+    affinityDenied
   }
 }
 
@@ -199,7 +204,7 @@ export function rulesFromAgent(
   const out: RoutingRule[] = []
   for (const int of agent.integrations) {
     const routing = integrationRouting(int)
-    const { staticBotUserId, mutedChannels, blockedBotSenders } = routing
+    const { staticBotUserId, mutedChannels, blockedBotSenders, affinityDenied } = routing
     const auto = opts.autoSessionMode && !agent.coordinatorDisabled
     const bindRules = [...routing.bindRules, ...(auto ? autoConversationRules(int, routing) : [])]
     const botUserId = botUserIds[int.id] ?? staticBotUserId ?? ''
@@ -212,6 +217,7 @@ export function rulesFromAgent(
         match: br.match,
         mutedChannels,
         blockedBotSenders,
+        affinityDenied,
         source: 'config',
         platform: int.platform
       })
@@ -229,6 +235,7 @@ export function resolveCpRule(
     platform: string
     mutedChannels?: string[]
     blockedBotSenders?: ChannelBlockedBotSenders[]
+    affinityDenied?: string[]
   } | null
 ): RoutingRule | null {
   const r = resolve(cp.agentId)
@@ -243,6 +250,7 @@ export function resolveCpRule(
     // switched off; it carries its integration's fence for the same reason a local rule does.
     ...(r.mutedChannels ? { mutedChannels: r.mutedChannels } : {}),
     ...(r.blockedBotSenders ? { blockedBotSenders: r.blockedBotSenders } : {}),
+    ...(r.affinityDenied ? { affinityDenied: r.affinityDenied } : {}),
     source: 'cp',
     platform: r.platform,
     ...(cp.epoch !== undefined ? { epoch: cp.epoch } : {})

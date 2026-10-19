@@ -98,6 +98,8 @@ export interface IntegrationCore {
   mutedChannels: string[]
   /** Per conversation, the bot senders whose posts activate no agent there. */
   blockedBotSenders: ChannelBlockedBotSenders[]
+  /** Conversations that admit only an explicit address; normalized here like `mutedChannels`. */
+  affinityDenied: string[]
   gated: boolean
   /** Conversations whose session mode departs from `createNew` (channel-session-mode.md).
    *  Sparse, and normalized to [] here so a hand-assembled integration reads as all-default. */
@@ -181,6 +183,7 @@ export function integrationCore(int: Integration): IntegrationCore {
     bindRules: core?.bindRules ?? [],
     mutedChannels: core?.mutedChannels ?? [],
     blockedBotSenders: core?.blockedBotSenders ?? [],
+    affinityDenied: core?.affinityDenied ?? [],
     gated: core?.gated ?? false,
     sessionModes: core?.sessionModes ?? [],
     externalChannels: core?.externalChannels ?? [],
