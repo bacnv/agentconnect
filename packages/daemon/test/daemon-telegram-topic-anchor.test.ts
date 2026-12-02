@@ -88,7 +88,7 @@ describe('a schedule anchored into a Telegram forum topic', () => {
     const anchored = await w.daemon
       .githubReviewHost()
       .anchorTrigger(AGENT, w.cron, { channel: CHAT, integrationId: INT }, 'A schedule fired', 'cron "c1"')
-    expect(w.conn.postMessage).toHaveBeenCalledWith(CHAT, 'A schedule fired', undefined)
+    expect(w.conn.postMessage).toHaveBeenCalledWith(CHAT, 'A schedule fired')
     expect(anchored).toMatchObject({ postAttempted: true, message: { thread: `tg:${MSG}` } })
     await w.store.close()
   })

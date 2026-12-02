@@ -35694,7 +35694,9 @@ export class Daemon {
                   ...options,
                   ...(msg.sourceRepository ? { sourceRepository: msg.sourceRepository } : {})
                 })
-              : conn.postMessage(target.channel!, anchorText, container)
+              : container === undefined
+                ? conn.postMessage(target.channel!, anchorText)
+                : conn.postMessage(target.channel!, anchorText, container)
           )
           if (ts) {
             const mustMaterializeThread = !isDmTarget && rootPostNeedsThreadMaterialization(msg.platform)
