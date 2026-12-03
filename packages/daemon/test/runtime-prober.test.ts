@@ -33,6 +33,7 @@ function fakeHost(behavior: {
   acp?: number
   mcp?: ReturnType<NonNullable<AcpProbeClient['mcpCapabilities']>>
   agentInfo?: { name: string; title?: string; version?: string }
+  authenticate?: (methodId: string) => Promise<void>
   onStop?: () => void
 }): AcpProbeClient {
   return {
@@ -42,6 +43,7 @@ function fakeHost(behavior: {
     acpProtocolVersion: () => behavior.acp,
     mcpCapabilities: () => behavior.mcp ?? null,
     acpAgentInfo: () => behavior.agentInfo,
+    ...(behavior.authenticate ? { authenticate: behavior.authenticate } : {}),
     stop: async () => {
       behavior.onStop?.()
     }
@@ -144,6 +146,34 @@ describe('probeRuntime', () => {
     const res = await probeRuntime('claude-acp', rt, '/tmp/x', { hostFactory: () => host })
     expect(res.ok).toBe(true)
     expect(res.mcpCapabilities).toEqual({ http: true, sse: false })
+  })
+
+  it('selects the gateway auth method before opening the probe session', async () => {
+    const calls: string[] = []
+    const host = fakeHost({
+      authenticate: async (methodId) => {
+        calls.push(`authenticate:${methodId}`)
+      },
+      newSession: async () => {
+        calls.push('newSession')
+        return 'sess-1'
+      }
+    })
+    const res = await probeRuntime('antigravity-acp', rt, '/tmp/x', { hostFactory: () => host })
+    expect(res.ok).toBe(true)
+    expect(calls).toEqual(['authenticate:gateway', 'newSession'])
+  })
+
+  it('still probes when the adapter refuses the gateway method', async () => {
+    const host = fakeHost({
+      authenticate: async () => {
+        throw new Error('unknown auth method')
+      },
+      models: { current: 'sonnet', models: ['sonnet'] }
+    })
+    const res = await probeRuntime('claude-acp', rt, '/tmp/x', { hostFactory: () => host })
+    expect(res.ok).toBe(true)
+    expect(res.models).toEqual(['sonnet'])
   })
 
   it('omits MCP caps when the host reports none (older fake hosts)', async () => {

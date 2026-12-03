@@ -13,6 +13,10 @@ import type { AcpHost, ModelOptions } from './acp-host.js'
  */
 export interface AcpProbeClient {
   start(): Promise<void>
+  /** Advertised login methods, so an adapter whose config lives in a private HOME the probe
+   *  does not seed can still be asked to select the method its `settings.json` names. */
+  authMethods?(): { id: string }[]
+  authenticate?(methodId: string): Promise<void>
   newSession(cwd: string, mcpServers?: McpServer[]): Promise<string>
   modelOptions(sessionId?: string): ModelOptions | null
   sessionConfigOptions?(sessionId: string): SessionConfigOption[] | undefined

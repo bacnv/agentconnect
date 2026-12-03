@@ -542,6 +542,16 @@ export function preparedProbeLaunch(
   }
 }
 
+/** Ask the adapter to select the `gateway` auth method; it is unadvertised (client must opt in via
+ *  `clientCapabilities.auth._meta.gateway`), and some adapters answer `session/new` with
+ *  "Authentication required" until the method is chosen. Not a login — carries no credential. */
+export async function selectGatewayMethod(host: AcpProbeClient, log?: Logger): Promise<void> {
+  if (!host.authenticate) return
+  await host.authenticate('gateway').catch((err: unknown) => {
+    log?.debug(`probe: gateway method not selected (${(err as Error).message})`)
+  })
+}
+
 /**
  * Probe one runtime. Never throws: any failure (spawn error, handshake failure,
  * timeout) is captured in `{ ok: false, error }`. On success, `models` reflects
@@ -597,6 +607,7 @@ export async function probeRuntime(
     let probeSessionId: string | undefined
     const run = async (): Promise<ModelOptions | null> => {
       await activeHost.start()
+      await selectGatewayMethod(activeHost, opts.log)
       probeSessionId = await activeHost.newSession(cwd, [])
       return activeHost.modelOptions()
     }

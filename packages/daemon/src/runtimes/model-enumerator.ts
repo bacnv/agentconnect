@@ -7,6 +7,7 @@ import type { AcpProbeClient } from '../acp/probe-client.js'
 import {
   preparedProbeLaunch,
   probeCallbacks,
+  selectGatewayMethod,
   type ProbeHostFactory,
   type ProbeHostPolicy,
   type ProbeLaunchPlan
@@ -95,6 +96,7 @@ export function makeModelEnumerator(deps: ModelEnumeratorDeps): EnumerateFn {
 
       const deadline = Date.now() + budget.totalMs
       await withTimeout(activeHost.start(), budget.perModelMs, `${runtimeId} start`)
+      await withTimeout(selectGatewayMethod(activeHost, deps.log), budget.perModelMs, `${runtimeId} auth method`)
       const sid = await withTimeout(activeHost.newSession(cwd, []), budget.perModelMs, `${runtimeId} session/new`)
       const initial = activeHost.sessionConfigOptions?.(sid)
       if (!initial) return { models: [], aborted: 'runtime advertises no session config options' }
