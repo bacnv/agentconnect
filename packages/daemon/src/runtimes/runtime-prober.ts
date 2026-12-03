@@ -65,6 +65,10 @@ const PROVIDER_ENV_KEYS = new Set([
   'AGY_GATEWAY_URL',
   'AGY_GATEWAY_API_KEY',
   'AGY_GATEWAY_HEADERS',
+  // A gateway behind Cloudflare Access: the daemon folds this pair into `_meta.gateway.headers`,
+  // which is the only way a newline-free env can carry them.
+  'AGY_CF_CLIENT_ID',
+  'AGY_CF_CLIENT_SECRET',
   'AGY_LLM_GATEWAY_MODELS',
   'AGY_CA_CERT',
   'AGY_LLM_GATEWAY_PROXY_URL',

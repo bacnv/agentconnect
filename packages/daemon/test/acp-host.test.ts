@@ -7,6 +7,7 @@ import {
   AcpHost,
   ModelSelectionError,
   claudeSessionMeta,
+  gatewayAuthenticateParams,
   isOAuthRefreshContention,
   shouldForwardUpdateDuringLoad,
   turnFailureCode,
@@ -341,6 +342,37 @@ describe('AcpHost (against a fake ACP agent)', () => {
     expect(host.permissionModeOptions(sessionId)?.current).toBe('read-only')
     await expect(host.setSessionPermissionMode(sessionId, 'plan')).resolves.toBe(false)
     await host.stop()
+  })
+})
+
+describe('gatewayAuthenticateParams', () => {
+  it('names the gateway and its Cloudflare Access headers when the env carries them', () => {
+    expect(
+      gatewayAuthenticateParams('gateway', {
+        AGY_GATEWAY_URL: 'https://ai-api.itxom.com',
+        AGY_CF_CLIENT_ID: 'id.access',
+        AGY_CF_CLIENT_SECRET: 'secret'
+      })
+    ).toEqual({
+      methodId: 'gateway',
+      _meta: {
+        gateway: {
+          baseUrl: 'https://ai-api.itxom.com',
+          headers: { 'CF-Access-Client-Id': 'id.access', 'CF-Access-Client-Secret': 'secret' }
+        }
+      }
+    })
+  })
+
+  it('sends the bare method when no gateway env is set', () => {
+    expect(gatewayAuthenticateParams('gateway', {})).toEqual({ methodId: 'gateway' })
+  })
+
+  it('carries a partial gateway rather than dropping the fields it does have', () => {
+    expect(gatewayAuthenticateParams('gateway', { AGY_CF_CLIENT_ID: 'id.access' })).toEqual({
+      methodId: 'gateway',
+      _meta: { gateway: { headers: { 'CF-Access-Client-Id': 'id.access' } } }
+    })
   })
 })
 

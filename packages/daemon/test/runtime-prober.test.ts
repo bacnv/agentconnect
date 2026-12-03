@@ -376,6 +376,8 @@ describe('curatedProbeEnvironment', () => {
       AGY_GATEWAY_API_KEY: 'agy-key',
       AGY_LLM_GATEWAY_MODELS: 'ag/gemini-4-hydrogen-high',
       AGY_GATEWAY_HEADERS: 'X-Tenant: acme',
+      AGY_CF_CLIENT_ID: 'id.access',
+      AGY_CF_CLIENT_SECRET: 'cf-secret',
       AGY_UNRELATED: 'drop-me',
       OPENCLAW_STATE_DIR: '/host/openclaw',
       ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-fable-5-1',
@@ -412,6 +414,8 @@ describe('curatedProbeEnvironment', () => {
       AGY_GATEWAY_API_KEY: 'agy-key',
       AGY_LLM_GATEWAY_MODELS: 'ag/gemini-4-hydrogen-high',
       AGY_GATEWAY_HEADERS: 'X-Tenant: acme',
+      AGY_CF_CLIENT_ID: 'id.access',
+      AGY_CF_CLIENT_SECRET: 'cf-secret',
       // A launch inherits these from the host; a probe that read the model picker without them
       // would advertise a list the sessions do not have.
       ANTHROPIC_DEFAULT_FABLE_MODEL: 'claude-fable-5-1',

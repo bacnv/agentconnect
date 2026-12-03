@@ -468,6 +468,30 @@ interface ClaudeSessionSettings {
   autoMode?: ClaudeRepositoryRules['autoMode']
 }
 
+/**
+ * The `authenticate` params that select a gateway adapter's method. `_meta.gateway` carries the
+ * endpoint and extra headers on the CLIENT path, which is the only one that reaches a sandboxed
+ * child without a file or a multi-line env value: a systemd `EnvironmentFile` cannot hold a
+ * newline, and the private HOME is seeded for `antigravity-cli`, not for this directory.
+ * Split from the `AUTHENTICATE` request so a test can assert the shape.
+ */
+export function gatewayAuthenticateParams(
+  methodId: string,
+  env: NodeJS.ProcessEnv
+): { methodId: string; _meta?: { gateway: { baseUrl?: string; headers?: Record<string, string> } } } {
+  const baseUrl = env.AGY_GATEWAY_URL?.trim()
+  const id = env.AGY_CF_CLIENT_ID?.trim()
+  const secret = env.AGY_CF_CLIENT_SECRET?.trim()
+  const headers: Record<string, string> = {}
+  if (id) headers['CF-Access-Client-Id'] = id
+  if (secret) headers['CF-Access-Client-Secret'] = secret
+  if (!baseUrl && Object.keys(headers).length === 0) return { methodId }
+  return {
+    methodId,
+    _meta: { gateway: { ...(baseUrl ? { baseUrl } : {}), ...(Object.keys(headers).length ? { headers } : {}) } }
+  }
+}
+
 export function claudeSessionMeta(
   reasoningEffort: string | undefined,
   isClaudeRuntime: boolean,
@@ -619,6 +643,8 @@ export function fastOptionFrom(configOptions: SessionConfigOption[] | null | und
 
 export class AcpHost {
   private spawned?: SpawnedRuntime
+  /** The environment the child was spawned with; `authenticate` reads its gateway names. */
+  private childEnv?: NodeJS.ProcessEnv
   private conn?: ClientConnection
   // Only sessions created or loaded by this host have a trusted runtime working directory.
   private live = new Map<string, string>()
@@ -785,6 +811,8 @@ export class AcpHost {
       ...Object.fromEntries(this.runtime.env.map((e) => [e.name, e.value])),
       ...(this.opts.env ?? {})
     }
+    // The child's own env, so a later `authenticate` names the same gateway this spawn got.
+    this.childEnv = env
     // Account-app isolation defaults on even for direct AcpHost callers. When on,
     // apply the overrides AFTER all caller env is merged so nothing can accidentally
     // re-enable them. A daemon-level opt-out deliberately leaves env/argv untouched.
@@ -1019,12 +1047,13 @@ export class AcpHost {
     // Some adapters open a session only after a client SELECTS their gateway method, and never
     // advertise it unless the client opts in with `auth._meta.gateway` (which this client does
     // not). Google Antigravity is one: unselected, `session/new` answers "Authentication
-    // required". Selecting it carries no credential — the key still rides AGY_GATEWAY_API_KEY.
-    // Gated on the adapter's own rollout flag, so no other runtime ever sees this request.
+    // required". Gated on the adapter's own rollout flag, so no other runtime sees this request.
     if (env.AGY_ACP_ENABLE_GATEWAY_AUTH) {
-      await this.conn.agent.request(methods.agent.authenticate, { methodId: 'gateway' }).catch((err: unknown) => {
-        this.opts.log?.debug(`acp: gateway auth method not selected (${(err as Error).message})`)
-      })
+      await this.conn.agent
+        .request(methods.agent.authenticate, gatewayAuthenticateParams('gateway', env))
+        .catch((err: unknown) => {
+          this.opts.log?.debug(`acp: gateway auth method not selected (${(err as Error).message})`)
+        })
     }
     this.canLoad = init.agentCapabilities?.loadSession ?? false
     this.canUseAdditionalDirectories = init.agentCapabilities?.sessionCapabilities?.additionalDirectories != null
@@ -1314,7 +1343,11 @@ export class AcpHost {
     if (method && 'type' in method && method.type === 'terminal') {
       throw new Error(`auth method "${methodId}" is completed by the client, not by \`authenticate\``)
     }
-    await this.conn!.agent.request(methods.agent.authenticate, { methodId })
+    const env = this.childEnv ?? {
+      ...Object.fromEntries(this.runtime.env.map((e) => [e.name, e.value])),
+      ...(this.opts.env ?? {})
+    }
+    await this.conn!.agent.request(methods.agent.authenticate, gatewayAuthenticateParams(methodId, env))
   }
 
   acpProtocolVersion(): number | undefined {
