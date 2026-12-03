@@ -59,6 +59,15 @@ const PROVIDER_ENV_KEYS = new Set([
   'OPENCLAW_GATEWAY_URL',
   'OPENCLAW_GATEWAY_TOKEN',
   'OPENCLAW_GATEWAY_PASSWORD',
+  // Antigravity's gateway connection. A host that keeps the key out of config.json
+  // delivers it as a service-level env var, so the probe must inherit it the same way.
+  'AGY_ACP_ENABLE_GATEWAY_AUTH',
+  'AGY_GATEWAY_URL',
+  'AGY_GATEWAY_API_KEY',
+  'AGY_GATEWAY_HEADERS',
+  'AGY_LLM_GATEWAY_MODELS',
+  'AGY_CA_CERT',
+  'AGY_LLM_GATEWAY_PROXY_URL',
   // Claude's alias→model declarations. A real launch inherits these from the host environment;
   // without them here the probe would read a picker the sessions do not have.
   ...CLAUDE_MODEL_ALIAS_ENV
