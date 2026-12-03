@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Minimal ACP agent for tests: JSON-RPC 2.0 over newline-delimited JSON on stdio.
 import { createInterface } from 'node:readline'
+import { appendFileSync } from 'node:fs'
 
 const rl = createInterface({ input: process.stdin })
 const send = (obj) => process.stdout.write(JSON.stringify(obj) + '\n')
@@ -315,6 +316,10 @@ rl.on('line', async (line) => {
       }
     })
     send({ jsonrpc: '2.0', id, result: { stopReason: 'end_turn' } })
+  } else if (method === 'authenticate') {
+    // `AC_AUTH_LOG=<file>` records the selected method, so a test can prove the client chose it.
+    if (process.env.AC_AUTH_LOG) appendFileSync(process.env.AC_AUTH_LOG, `${params?.methodId ?? ''}\n`)
+    send({ jsonrpc: '2.0', id, result: {} })
   } else if (method === 'session/cancel') {
     // session/cancel is a notification (no id), no response needed
     if (id !== undefined) {

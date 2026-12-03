@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import {
   AcpHost,
@@ -341,6 +341,33 @@ describe('AcpHost (against a fake ACP agent)', () => {
     expect(host.permissionModeOptions(sessionId)?.current).toBe('read-only')
     await expect(host.setSessionPermissionMode(sessionId, 'plan')).resolves.toBe(false)
     await host.stop()
+  })
+})
+
+describe('AcpHost gateway auth method', () => {
+  it('selects the gateway method at start only when the adapter flag is set', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ac-auth-'))
+    const flagLog = join(dir, 'with-flag.log')
+    const plainLog = join(dir, 'without-flag.log')
+    const flagged = new AcpHost(
+      {
+        command: process.execPath,
+        args: [fakeAgent],
+        env: [{ name: 'AGY_ACP_ENABLE_GATEWAY_AUTH', value: '1' }]
+      },
+      { onUpdate: () => {}, env: { AC_AUTH_LOG: flagLog } }
+    )
+    await flagged.start()
+    await flagged.stop()
+    expect(readFileSync(flagLog, 'utf8')).toBe('gateway\n')
+
+    const plain = new AcpHost(
+      { command: process.execPath, args: [fakeAgent], env: [] },
+      { onUpdate: () => {}, env: { AC_AUTH_LOG: plainLog } }
+    )
+    await plain.start()
+    await plain.stop()
+    expect(existsSync(plainLog)).toBe(false)
   })
 })
 

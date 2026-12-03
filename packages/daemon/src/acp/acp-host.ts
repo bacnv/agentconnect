@@ -1016,6 +1016,16 @@ export class AcpHost {
       this.importLegacyHistory = undefined
     }
     this.agentAuthMethods = init.authMethods ?? []
+    // Some adapters open a session only after a client SELECTS their gateway method, and never
+    // advertise it unless the client opts in with `auth._meta.gateway` (which this client does
+    // not). Google Antigravity is one: unselected, `session/new` answers "Authentication
+    // required". Selecting it carries no credential — the key still rides AGY_GATEWAY_API_KEY.
+    // Gated on the adapter's own rollout flag, so no other runtime ever sees this request.
+    if (env.AGY_ACP_ENABLE_GATEWAY_AUTH) {
+      await this.conn.agent.request(methods.agent.authenticate, { methodId: 'gateway' }).catch((err: unknown) => {
+        this.opts.log?.debug(`acp: gateway auth method not selected (${(err as Error).message})`)
+      })
+    }
     this.canLoad = init.agentCapabilities?.loadSession ?? false
     this.canUseAdditionalDirectories = init.agentCapabilities?.sessionCapabilities?.additionalDirectories != null
     this.canUseCustomInstructions = customInstructionsSupported(init._meta)
