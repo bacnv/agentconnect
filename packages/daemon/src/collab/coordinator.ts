@@ -28,6 +28,7 @@ import {
   type AgentCallAskers,
   type ChildSessionStatusProbe,
   type RdAgentMsgDeliveryKind,
+  type ScopeRef,
   type UserTurnBody
 } from '@agentconnect.md/protocol'
 import type { Logger } from '../log.js'

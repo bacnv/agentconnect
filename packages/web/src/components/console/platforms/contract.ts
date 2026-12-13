@@ -590,6 +590,8 @@ export interface WebChannelListSemantics {
   groupDmSessionModes?: readonly ('createNew' | 'append' | 'auto')[]
   /** Other bots' posts reach an agent here, so a room can name the ones it ignores. Absent ⇒ the platform routes no bot sender. */
   otherBotPosts?: boolean
+  /** Whether a conversation's rows can carry their own trigger; only a platform with a real sub-conversation (Telegram forum topics) declares it. */
+  threadTriggers?: readonly ('off' | 'mention' | 'mention_topic' | 'any')[]
   /** Confirmation before a default seat moves off a gated agent, whose only grant it is (body gets `owner`, `room`); absent ⇒ no warning. */
   ownerChangeWarning?: {
     title: WebChannelListMessage

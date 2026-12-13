@@ -375,7 +375,8 @@ describe('rulesFromAgent / resolveAgentIntegration (Telegram)', () => {
       platform: 'telegram',
       mutedChannels: [],
       blockedBotSenders: [],
-      affinityDenied: []
+      affinityDenied: [],
+      overriddenThreads: []
     })
     expect(resolveAgentIntegration(undefined, {})).toBeNull()
   })
@@ -395,6 +396,7 @@ describe('affinityDenied reaches the ladder from agent.json', () => {
             bindRules: [{ match: { kind: 'mention' } }],
             mutedChannels: [],
             affinityDenied: ['-100'],
+            overriddenThreads: [],
             gated: false,
             sessionModes: [],
             decisions: { bindings: [], definitions: [] }
