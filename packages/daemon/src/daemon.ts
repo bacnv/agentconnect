@@ -247,9 +247,6 @@ import {
   type RelayRosterEntry,
   type CronReport,
   type FactsMcpServer,
-  // The routing envelope's thread half (channel-session-mode.md §4, channel triggers §14.9).
-  ScopeRef,
-  ThreadRef,
   type IntegrationChannel,
   type Drain,
   type DrainProgress,
@@ -450,7 +447,7 @@ import { StoreRetentionSweeper, resolveStoreRetentionSettings } from './store/re
 import { TranscriptRecorder, type TranscriptEvent } from './session/transcript-recorder.js'
 import { TerminalOutputFolder } from './session/terminal-output-folder.js'
 import { WorkBoundary } from './messages/message-boundary.js'
-import { attachmentMention, buildAttachmentBlocks, sniffImageMimeType, type TransferSave } from './session/attachment-block.js'
+import { attachmentMention, buildAttachmentBlocks, type TransferSave } from './session/attachment-block.js'
 import { McpControlServer } from './mcp/control-server.js'
 import {
   COMPUTER_BROWSER_DESCRIPTORS,
@@ -13942,7 +13939,7 @@ export class Daemon {
     const { agentId, origin } = item
     const integrationId = this.integrationIdForTransportScope(agentId, origin.platform, origin.transportScope)
     const int = this.agents.get(agentId)?.integrations.find((candidate) => candidate.id === integrationId)
-    if (!integrationId || !int || !conversationAdmitted(integrationRouting(int), origin.channel)) return 'silent'
+    if (!integrationId || !int || !conversationAdmitted(integrationRouting(int), origin.channel, undefined)) return 'silent'
     return this.connForIntegration(integrationId) ? 'reachable' : 'offline'
   }
 
@@ -13978,7 +13975,7 @@ export class Daemon {
     const integrationId = this.integrationIdForSessionTransport(agentId, rec.platform, rec.transportScope)
     if (rec.platform !== 'webchat') {
       const int = this.agents.get(agentId)?.integrations.find((candidate) => candidate.id === integrationId)
-      if (!integrationId || !int || !conversationAdmitted(integrationRouting(int), rec.channel))
+      if (!integrationId || !int || !conversationAdmitted(integrationRouting(int), rec.channel, undefined))
         return await this.endComeBack(item, 'the agent is no longer enabled in its conversation')
     }
     // A person's stop in a task's thread holds, as it does for a look back (§5.20).

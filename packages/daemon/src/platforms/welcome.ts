@@ -48,7 +48,7 @@ export function dmWelcomeAllowed(
     agent.builtin === true &&
     agent.status === 'active' &&
     agent.pause !== true &&
-    conversationAdmitted(integrationRouting(integration), channel)
+    conversationAdmitted(integrationRouting(integration), channel, undefined)
   )
 }
 
