@@ -110,10 +110,17 @@ ENV NODE_ENV=production \
   PORT=8080 \
   HOST=0.0.0.0
 
-# ca-certificates: outbound TLS to Postgres/OIDC.
+# ca-certificates: outbound TLS to Postgres/OIDC. The dist-upgrade takes the bookworm
+# point-release fixes the pinned base digest predates (PAM, glibc, util-linux, zlib).
 RUN apt-get update \
+  && apt-get -y dist-upgrade \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
+
+# The app never runs npm or npx (verified: no spawn/execFile of either), and the npm that
+# ships in the node image carries its own `tar` with 22 advisories nothing here can
+# patch. Dropping it removes the package manager and that dependency tree from the runtime.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Production dependencies, built workspace packages, and the version-matched
 # Prisma schema/migrations used by the schema-export init container.
@@ -158,10 +165,17 @@ ENV NODE_ENV=production \
   PORT=8080 \
   HOST=0.0.0.0
 
-# ca-certificates: outbound TLS to the control-plane (rc/* control wire).
+# ca-certificates: outbound TLS to the control-plane (rc/* control wire). The
+# dist-upgrade takes the bookworm point-release fixes the pinned base predates.
 RUN apt-get update \
+  && apt-get -y dist-upgrade \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
+
+# The app never runs npm or npx (verified: no spawn/execFile of either), and the npm that
+# ships in the node image carries its own `tar` with 22 advisories nothing here can
+# patch. Dropping it removes the package manager and that dependency tree from the runtime.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Production dependencies and built relay/workspace packages only.
 COPY --from=relay-builder /relay ./
@@ -202,6 +216,7 @@ ENV NODE_ENV=production \
 # have one. ca-certificates covers outbound TLS to the control plane and to
 # providers (direct-connect, for now).
 RUN apt-get update \
+  && apt-get -y dist-upgrade \
   && apt-get install -y --no-install-recommends ca-certificates git tini \
   && rm -rf /var/lib/apt/lists/*
 
@@ -264,6 +279,17 @@ ENV NODE_ENV=production \
   PORT=8080 \
   HOSTNAME=0.0.0.0
 
+# The web stage had no package step, so it shipped the base digest's packages as-is;
+# the dist-upgrade takes the bookworm point-release fixes (PAM, glibc, util-linux, zlib).
+RUN apt-get update \
+  && apt-get -y dist-upgrade \
+  && rm -rf /var/lib/apt/lists/*
+
+# The app never runs npm or npx (verified: no spawn/execFile of either), and the npm that
+# ships in the node image carries its own `tar` with 22 advisories nothing here can
+# patch. Dropping it removes the package manager and that dependency tree from the runtime.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+
 # Next's standalone output contains only traced production dependencies. Static
 # and public assets are intentionally separate, so copy them beside server.js.
 COPY --from=web-builder /app/packages/web/.next/standalone /app
@@ -304,6 +330,7 @@ ENV NODE_ENV=production \
 
 # ca-certificates: outbound TLS to the Mem0 backend when it is served over https.
 RUN apt-get update \
+  && apt-get -y dist-upgrade \
   && apt-get install -y --no-install-recommends ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
